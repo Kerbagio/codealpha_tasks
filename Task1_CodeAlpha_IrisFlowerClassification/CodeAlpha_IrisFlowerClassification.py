@@ -1,7 +1,7 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 import numpy as np
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import RepeatedStratifiedKFold, cross_val_score, train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 
@@ -131,6 +131,15 @@ rf_accuracy = accuracy_score(y_test, rf_pred)
 
 print(f"\nKNN Accuracy: {accuracy * 100:.2f}%")
 print(f"Random Forest Accuracy: {rf_accuracy * 100:.2f}%")
+
+# --- Is 100% realistic? Score both models on 100 different splits ---
+# One test set of 30 flowers is easy to get lucky on, so repeat the test.
+cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=20, random_state=42)
+knn_cv = cross_val_score(KNeighborsClassifier(n_neighbors=5), X, y, cv=cv)
+rf_cv = cross_val_score(RandomForestClassifier(n_estimators=200, random_state=42), X, y, cv=cv)
+
+print(f"\nKNN cross-validated accuracy: {knn_cv.mean() * 100:.1f}%")
+print(f"Random Forest cross-validated accuracy: {rf_cv.mean() * 100:.1f}%")
 
 # --- Which measurement actually matters most? ---
 importances = pd.DataFrame({

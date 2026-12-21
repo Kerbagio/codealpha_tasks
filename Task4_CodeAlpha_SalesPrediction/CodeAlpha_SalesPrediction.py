@@ -1,7 +1,7 @@
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import RepeatedKFold, cross_validate, train_test_split
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, r2_score
@@ -99,6 +99,17 @@ rf_r2 = r2_score(y_test, rf_pred)
 print("\n--- Model Comparison ---")
 print(f"Linear Regression -> MAE: {lr_mae:.2f} | R2: {lr_r2:.3f}")
 print(f"Random Forest      -> MAE: {rf_mae:.2f} | R2: {rf_r2:.3f}")
+
+# One test set of 40 records can be a lucky one, so check both models on
+# 50 different splits too (5 folds, repeated 10 times).
+cv = RepeatedKFold(n_splits=5, n_repeats=10, random_state=42)
+
+print("\n--- Model Comparison (cross-validated) ---")
+for name, model in [('Linear Regression', LinearRegression()),
+                    ('Random Forest', RandomForestRegressor(n_estimators=200, random_state=42))]:
+    scores = cross_validate(model, X, y, cv=cv, scoring=('r2', 'neg_mean_absolute_error'))
+    print(f"{name} -> MAE: {-scores['test_neg_mean_absolute_error'].mean():.2f} | "
+          f"R2: {scores['test_r2'].mean():.3f} +/- {scores['test_r2'].std():.3f}")
 
 model_comparison = pd.DataFrame({
     'Model': ['Linear Regression', 'Random Forest'],

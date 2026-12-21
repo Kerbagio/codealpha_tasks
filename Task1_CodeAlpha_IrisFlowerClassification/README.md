@@ -28,6 +28,7 @@ The dataset used is the classic [Iris Species dataset](https://www.kaggle.com/da
 3. Split the data into training (80%) and testing (20%) sets
 4. Trained a K-Nearest Neighbors (KNN) classifier with k=5
 5. Evaluated the model on unseen test data using accuracy, a classification report, and a confusion matrix
+6. Repeated the test on 100 different splits (cross-validation), because one test set of 30 flowers is easy to get lucky on
 
 ## Data exploration
 
@@ -37,7 +38,9 @@ Petal measurements separate the three species clearly, with *setosa* forming a t
 
 ## Results
 
-The model achieved **100% accuracy** on the 30-flower test set.
+The model averages **96.3% accuracy** in cross-validation (5 folds, repeated 20 times). Its mistakes are all between *versicolor* and *virginica*, the two species that overlap in the chart above.
+
+On the single 80/20 split used below, it got all 30 test flowers right. That 100% is partly luck: an easy split leaves out the flowers that overlap.
 
 | Species | Precision | Recall | F1-score |
 |---|---|---|---|
@@ -57,12 +60,12 @@ This strong performance is expected for the Iris dataset, since the three specie
 
 KNN was compared against a Random Forest classifier on identical data:
 
-| Model | Accuracy |
-|---|---|
-| KNN (k=5) | 100.00% |
-| Random Forest | 100.00% |
+| Model | Cross-validated accuracy | Accuracy on the single split |
+|---|---|---|
+| KNN (k=5) | 96.3% | 100.00% |
+| Random Forest | 95.1% | 100.00% |
 
-Both models tied at a perfect score. This is expected -- Iris is cleanly separable enough that model choice barely matters here, unlike noisier real-world datasets where a more powerful model usually pulls ahead.
+The two models are practically tied. This is expected -- Iris is cleanly separable enough that model choice barely matters here, unlike noisier real-world datasets where a more powerful model usually pulls ahead.
 
 ### Which measurement actually matters most?
 

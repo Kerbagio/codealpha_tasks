@@ -1,6 +1,6 @@
 import pandas as pd
 import matplotlib.pyplot as plt
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import RepeatedKFold, cross_validate, train_test_split
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, r2_score
@@ -182,20 +182,33 @@ rf_r2 = r2_score(y_test, rf_pred)
 # ------------------------------------------------------------------
 # 10. Compare both models honestly
 # ------------------------------------------------------------------
-print("\n--- Model Comparison ---")
+print("\n--- Model Comparison (one test set of 40 cars) ---")
 print(f"Linear Regression   -> MAE: {lr_mae:.2f} lakhs | R2: {lr_r2:.3f}")
 print(f"Random Forest        -> MAE: {rf_mae:.2f} lakhs | R2: {rf_r2:.3f}")
 
-model_comparison = pd.DataFrame({
-    'Model': ['Linear Regression', 'Random Forest'],
-    'MAE (lakhs)': [round(lr_mae, 2), round(rf_mae, 2)],
-    'R2 Score': [round(lr_r2, 3), round(rf_r2, 3)]
-})
+# One test set of 40 cars can be a lucky one, so score each model on 50
+# different splits (5 folds, repeated 10 times) and use the averages.
+cv = RepeatedKFold(n_splits=5, n_repeats=10, random_state=42)
+
+
+def cross_validated(model, features):
+    scores = cross_validate(model, features, y, cv=cv, scoring=('r2', 'neg_mean_absolute_error'))
+    return {'MAE': -scores['test_neg_mean_absolute_error'].mean(),
+            'R2': scores['test_r2'].mean(), 'R2 spread': scores['test_r2'].std()}
+
+
+lr_cv = cross_validated(LinearRegression(), X)
+rf_cv = cross_validated(RandomForestRegressor(n_estimators=200, random_state=42), X)
+
+print("\n--- Model Comparison (cross-validated) ---")
+print(f"Linear Regression   -> MAE: {lr_cv['MAE']:.2f} lakhs | R2: {lr_cv['R2']:.3f} +/- {lr_cv['R2 spread']:.3f}")
+print(f"Random Forest        -> MAE: {rf_cv['MAE']:.2f} lakhs | R2: {rf_cv['R2']:.3f} +/- {rf_cv['R2 spread']:.3f}")
 
 plt.figure(figsize=(7, 5))
-plt.bar(model_comparison['Model'], model_comparison['R2 Score'], color=['gray', 'seagreen'])
-plt.ylabel('R2 Score')
-plt.title('Model Comparison: R2 Score')
+plt.bar(['Linear Regression', 'Random Forest'], [lr_cv['R2'], rf_cv['R2']],
+        yerr=[lr_cv['R2 spread'], rf_cv['R2 spread']], capsize=8, color=['gray', 'seagreen'])
+plt.ylabel('R2 Score (average of 50 splits)')
+plt.title('Model Comparison: Cross-Validated R2 Score')
 plt.ylim(0, 1)
 plt.tight_layout()
 plt.savefig('model_comparison.png', dpi=150, bbox_inches='tight')
@@ -302,3 +315,7 @@ rf_no_brand_r2 = r2_score(y_test_nb, rf_no_brand_pred)
 print("\n--- Brand Ablation Test ---")
 print(f"With Brand    -> MAE: {rf_mae:.2f} | R2: {rf_r2:.3f}")
 print(f"Without Brand -> MAE: {rf_no_brand_mae:.2f} | R2: {rf_no_brand_r2:.3f}")
+
+rf_no_brand_cv = cross_validated(RandomForestRegressor(n_estimators=200, random_state=42), X_no_brand)
+print(f"Cross-validated, with Brand    -> MAE: {rf_cv['MAE']:.2f} | R2: {rf_cv['R2']:.3f}")
+print(f"Cross-validated, without Brand -> MAE: {rf_no_brand_cv['MAE']:.2f} | R2: {rf_no_brand_cv['R2']:.3f}")
