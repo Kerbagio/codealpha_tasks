@@ -9,12 +9,12 @@ This is Task 3 of my Data Science Internship at CodeAlpha.
 Sourced from Kaggle's [Vehicle dataset](https://www.kaggle.com/datasets/nehalbirla/vehicle-dataset-from-cardekho), originally 301 rows.
 
 ### Data quality discovery
-While exploring the data, I found that the file actually mixed **100 motorcycle listings** (Bajaj, Hero, Honda bikes, Royal Enfield, TVS, Yamaha, KTM, etc.) in with real cars — some inconsistently labeled (e.g. `"Honda Activa 125"` vs. just `"Activa 3g"`). Motorcycles sit on a completely different price scale (avg. ~1 lakh) than cars (avg. ~11 lakhs), so leaving them in would train a "car price" model on the wrong problem entirely. All motorcycle rows were identified and removed, leaving **200 clean car records**.
+While exploring the data, I found that the file actually mixed **101 motorcycle listings** (Bajaj, Hero, Honda bikes, Royal Enfield, TVS, Yamaha, KTM, etc.) in with real cars — some inconsistently labeled (e.g. `"Honda Activa 125"` vs. just `"Activa 3g"`). Motorcycles sit on a completely different price scale (avg. ~1 lakh) than cars (avg. ~11 lakhs), so leaving them in would train a "car price" model on the wrong problem entirely. All motorcycle rows were identified and removed, leaving **200 clean car records**.
 
 | | Count |
 |---|---|
 | Original rows | 301 |
-| Motorcycles removed | 100 |
+| Motorcycles removed | 101 |
 | **Final car dataset** | **200** |
 
 ## Feature Engineering
@@ -43,7 +43,7 @@ While exploring the data, I found that the file actually mixed **100 motorcycle 
 4. One-hot encoded categorical features (Fuel_Type, Selling_type, Transmission, Brand)
 5. Split data into training (80%) and testing (20%) sets
 6. Trained and compared two models: Linear Regression and Random Forest Regressor
-7. Evaluated both using Mean Absolute Error (MAE) and R² score, then selected the stronger model
+7. Evaluated both with cross-validation (50 different train/test splits) using Mean Absolute Error (MAE) and R² score, then selected the stronger model
 
 ## Data Exploration
 
@@ -73,16 +73,18 @@ Toyota and Honda command the highest average resale prices among the four brands
 
 ## Model Comparison
 
-Two models were trained on identical data and compared honestly:
+Two models were trained on identical data and compared with cross-validation (5 folds, repeated 10 times), so each score is the average of 50 different splits:
 
 | Model | MAE (lakhs) | R² Score |
 |---|---|---|
-| Linear Regression | 1.45 | 0.852 |
-| **Random Forest** | **0.72** | **0.958** |
+| Linear Regression | 1.39 | 0.818 ± 0.077 |
+| **Random Forest** | **0.93** | **0.858 ± 0.121** |
 
-![Model comparison: R2 score](model_comparison.png)
+![Model comparison: cross-validated R2 score](model_comparison.png)
 
-Random Forest substantially outperformed Linear Regression, likely because car pricing involves nonlinear interactions (e.g. mileage mattering more for older cars) that a single straight-line formula can't capture. **Random Forest was selected as the final model.**
+Random Forest's typical error is a third smaller, likely because car pricing involves nonlinear interactions (e.g. mileage mattering more for older cars) that a single straight-line formula can't capture. **Random Forest was selected as the final model.**
+
+The scores vary a lot between splits because there are only 200 cars. The most expensive one, a 35-lakh Land Cruiser, is hard to predict: splits that have it in the test set average an R² of 0.77, and the others 0.88. The single split used for the charts below scored higher (MAE 0.72, R² 0.958), but the Land Cruiser wasn't in its test set.
 
 ## Bonus Investigation
 
@@ -114,14 +116,14 @@ The "brand goodwill" hypothesis was tested directly by re-training the model wit
 
 | Model | MAE (lakhs) | R² Score |
 |---|---|---|
-| With Brand | 0.72 | 0.958 |
-| Without Brand | 0.71 | 0.960 |
+| With Brand | 0.93 | 0.858 |
+| Without Brand | 0.95 | 0.857 |
 
-Removing Brand entirely made no meaningful difference -- if anything, performance was marginally better without it. This suggests brand reputation isn't an independent driver of resale price in this dataset; rather, **Present_Price already indirectly captures brand value**, since a well-regarded brand's cars command a higher showroom price to begin with. The earlier finding that Toyota and Honda sell for more on average wasn't wrong -- it's simply already explained by their higher present prices, not by brand name itself.
+Removing Brand entirely made no meaningful difference. This suggests brand reputation isn't an independent driver of resale price in this dataset; rather, **Present_Price already indirectly captures brand value**, since a well-regarded brand's cars command a higher showroom price to begin with. The earlier finding that Toyota and Honda sell for more on average wasn't wrong -- it's simply already explained by their higher present prices, not by brand name itself.
 
 ## Results
 
-Using Random Forest, predictions are consistently close to actual prices, most within half a lakh:
+In cross-validation, about half of Random Forest's predictions are within half a lakh of the actual price, and three quarters are within 1 lakh. Ten examples from the test set:
 
 ![Sample predictions vs actual](predictions_table.png)
 
@@ -129,7 +131,7 @@ The scatter below plots every test car's actual price against its predicted pric
 
 ![Predicted vs actual selling price](predicted_vs_actual.png)
 
-**Final performance: Mean Absolute Error of 0.72 lakhs (~$750), R² of 0.958** — the model explains 95.8% of the variation in used car prices.
+**Final performance in cross-validation: Mean Absolute Error of 0.93 lakhs (~$970), R² of 0.858** — on average the model explains about 86% of the variation in used car prices.
 
 ## How to Run
 1. Clone this repository

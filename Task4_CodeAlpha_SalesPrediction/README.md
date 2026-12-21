@@ -47,6 +47,8 @@ The correlation heatmap confirms this numerically -- TV correlates most strongly
 
 ![Model comparison: R2 score](model_comparison.png)
 
+Those scores come from one test set of 40 records, so both models were also cross-validated (5 folds, repeated 10 times). The result holds: Random Forest averages an R² of 0.978 ± 0.007 and an MAE of 0.57, against 0.884 ± 0.046 and 1.29 for Linear Regression.
+
 Random Forest clearly outperformed Linear Regression. This is likely due to a well-documented **synergy effect** between TV and Radio advertising in this dataset -- spending on both channels together tends to boost sales more than their individual effects added up would suggest. A straight-line model can't represent that kind of interaction between features, while Random Forest naturally captures it. **Random Forest was selected as the final model.**
 
 ## Results
@@ -59,7 +61,7 @@ The scatter below plots every test record's actual sales against its predicted s
 
 ![Predicted vs actual sales](predicted_vs_actual.png)
 
-**Final performance: Mean Absolute Error of 0.63 (thousands of units), R² of 0.982** -- the model explains 98.2% of the variation in sales based on advertising spend alone.
+**Final performance in cross-validation: Mean Absolute Error of 0.57 (thousands of units), R² of 0.978** -- the model explains about 98% of the variation in sales based on advertising spend alone.
 
 ## Bonus Investigation
 
